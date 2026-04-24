@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aedes.AI — India Dengue Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F1E8;              /* warm bone */
+    --bg-card:#FBF8F1;         /* lighter bone for cards */
+    --bg-ink:#15181B;          /* near-black for dark panels */
+    --ink:#1B1D21;
+    --ink-2:#3A3D42;
+    --muted:#76716A;
+    --line:#D9D2C3;
+    --line-strong:#B8AE97;
+    --brand:#7C221E;           /* Takeda-ish burgundy */
+    --brand-2:#A83A29;         /* rusty accent */
+    --accent-tan:#B8875A;
+
+    --risk-0:#C7E0C6;          /* very low */
+    --risk-1:#7FB88F;          /* low */
+    --risk-2:#EBC06A;          /* moderate */
+    --risk-3:#D97C3A;          /* high */
+    --risk-4:#A8372B;          /* very high */
+    --risk-5:#5D1A15;          /* critical */
+
+    --serif:'Fraunces', 'Times New Roman', serif;
+    --sans:'DM Sans', -apple-system, system-ui, sans-serif;
+    --mono:'JetBrains Mono', ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  body{padding:0;min-height:100vh}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    padding:18px 32px;
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--bg);
+    position:sticky;top:0;z-index:100;
+  }
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .brand-mark{
+    font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:-.02em;
+    color:var(--ink);
+  }
+  .brand-mark .dot{color:var(--brand);font-weight:600}
+  .brand-tag{
+    font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;
+    font-size:10px;color:var(--muted);padding-top:4px;
+  }
+  .top-meta{display:flex;align-items:center;gap:28px}
+  .top-date{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--risk-4);margin-right:7px;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- Stakeholder toggle ---------- */
+  .stakeholder-row{
+    padding:18px 32px 10px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+    margin-bottom:6px;
+  }
+  .hdr-title{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.015em;line-height:1.1;color:var(--ink);max-width:720px}
+  .hdr-title em{font-style:italic;color:var(--brand)}
+  .role-toggle{
+    display:flex;gap:0;border:1px solid var(--ink);border-radius:2px;overflow:hidden;flex-shrink:0;
+  }
+  .role-toggle button{
+    padding:9px 16px;font-size:12px;font-weight:500;color:var(--ink);background:var(--bg);
+    border-right:1px solid var(--ink);transition:all .15s;letter-spacing:.02em;
+  }
+  .role-toggle button:last-child{border-right:none}
+  .role-toggle button.active{background:var(--ink);color:var(--bg)}
+  .role-toggle button:hover:not(.active){background:rgba(0,0,0,.04)}
+
+  /* ---------- KPI strip ---------- */
+  .kpis{
+    padding:22px 32px;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:20px;
+    border-bottom:1px solid var(--line);
+  }
+  .kpi{display:flex;flex-direction:column;gap:6px}
+  .kpi-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .kpi-value{font-family:var(--serif);font-weight:400;font-size:36px;letter-spacing:-.02em;color:var(--ink);line-height:1}
+  .kpi-unit{font-size:15px;color:var(--muted);margin-left:4px;font-family:var(--sans)}
+  .kpi-sub{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .kpi-sub .up{color:var(--risk-4);font-weight:500}
+  .kpi-sub .down{color:#5b8b5e;font-weight:500}
+
+  /* ---------- Main area ---------- */
+  .main{
+    padding:28px 32px;
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;
+    align-items:start;
+  }
+  .panel{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    padding:20px 22px;
+  }
+  .panel-hdr{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line);
+  }
+  .panel-title{font-family:var(--serif);font-weight:500;font-size:18px;letter-spacing:-.01em}
+  .panel-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+  .panel-right{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+  /* ---------- Horizon tabs ---------- */
+  .horizon{display:flex;gap:0;margin-bottom:16px;border:1px solid var(--line-strong)}
+  .horizon button{
+    flex:1;padding:10px 8px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);background:transparent;border-right:1px solid var(--line-strong);transition:all .15s;
+  }
+  .horizon button:last-child{border-right:none}
+  .horizon button.active{background:var(--ink);color:var(--bg)}
+  .horizon button:hover:not(.active){background:rgba(0,0,0,.04);color:var(--ink)}
+
+  /* ---------- Map ---------- */
+  #mapWrap{position:relative;width:100%;height:520px;display:flex;align-items:center;justify-content:center}
+  #mapWrap svg{width:100%;height:100%;overflow:visible}
+  .state-path{stroke:var(--bg-card);stroke-width:.9;cursor:pointer;transition:filter .15s,opacity .15s}
+  .state-path:hover{filter:brightness(.9)}
+  .state-path.selected{stroke:var(--ink);stroke-width:2}
+  .map-loading{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.08em}
+
+  .legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}
+  .legend-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .legend-scale{display:flex;flex:1;min-width:280px;height:10px;border:1px solid var(--line-strong)}
+  .legend-scale div{flex:1;height:100%}
+  .legend-end{font-family:var(--mono);font-size:10px;color:var(--muted)}
+
+  /* tooltip */
+  .tooltip{
+    position:absolute;pointer-events:none;background:var(--ink);color:#f1ebdd;
+    padding:8px 11px;font-size:11px;font-family:var(--mono);letter-spacing:.03em;
+    border-radius:2px;z-index:20;opacity:0;transition:opacity .12s;white-space:nowrap;
+  }
+  .tooltip strong{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:0}
+  .tooltip .risk-pill{display:inline-block;padding:2px 6px;margin-left:6px;font-weight:600;letter-spacing:.05em}
+
+  /* ---------- Right column ---------- */
+  .state-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .state-name{font-family:var(--serif);font-size:28px;font-weight:500;letter-spacing:-.02em;line-height:1.05}
+  .state-meta{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-top:6px}
+  .risk-score{text-align:right}
+  .risk-score .num{font-family:var(--serif);font-size:44px;line-height:1;letter-spacing:-.03em;color:var(--ink)}
+  .risk-score .label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+  .chart-wrap{position:relative;width:100%;height:220px;margin-bottom:6px}
+  .chart-caption{font-size:11px;color:var(--muted);margin-bottom:18px;font-family:var(--mono);letter-spacing:.03em}
+
+  .weather-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+  .weather-card{border:1px solid var(--line);padding:11px 12px;background:var(--bg)}
+  .weather-label{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .weather-val{font-family:var(--serif);font-size:22px;font-weight:400;letter-spacing:-.01em;line-height:1}
+  .weather-val .unit{font-size:12px;color:var(--muted);margin-left:2px}
+  .weather-signal{margin-top:6px;font-size:11px;display:flex;align-items:center;gap:5px}
+  .weather-signal.pos{color:#a8372b}
+  .weather-signal.neu{color:var(--muted)}
+  .weather-signal.neg{color:#5b8b5e}
+  .arrow{font-family:var(--mono);font-weight:600}
+
+  .brief{
+    background:var(--bg-ink);color:#eee5d0;padding:18px 20px;border-left:3px solid var(--brand);
+    position:relative;
+  }
+  .brief-tag{font-family:var(--mono);font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#b8875a;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .brief-tag .llm-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#b8875a;animation:pulse 2s infinite}
+  .brief-body{font-size:13.5px;line-height:1.65;color:#e7dec8;font-family:var(--serif);font-weight:300}
+  .brief-body strong{font-weight:500;color:#fff}
+  .brief-body em{font-style:italic;color:#b8875a}
+  .brief-actions{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+  .brief-actions .pill{
+    font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    padding:6px 11px;border:1px solid rgba(255,255,255,.2);color:#eee5d0;transition:all .15s;cursor:pointer;
+  }
+  .brief-actions .pill:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.4)}
+
+  /* ---------- Bottom stakeholder panel ---------- */
+  .bottom{
+    padding:0 32px 28px;
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start;
+  }
+
+  /* table */
+  table.deploy{width:100%;border-collapse:collapse;font-size:13px}
+  table.deploy th{
+    text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;padding:10px 8px;border-bottom:1px solid var(--line-strong);
+  }
+  table.deploy td{padding:11px 8px;border-bottom:1px solid var(--line)}
+  table.deploy tr:last-child td{border-bottom:none}
+  table.deploy tr:hover td{background:rgba(184,174,151,.15)}
+  .city{font-weight:500;font-family:var(--serif);font-size:15px}
+  .city-sub{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;margin-top:1px}
+  .rank{font-family:var(--serif);font-size:18px;color:var(--brand);width:26px;text-align:right}
+  .risk-pill-sm{
+    display:inline-block;padding:3px 8px;font-size:10px;font-family:var(--mono);
+    letter-spacing:.08em;text-transform:uppercase;font-weight:500;
+  }
+  .action-bar{width:54px;height:6px;background:var(--line);overflow:hidden;position:relative;display:inline-block;vertical-align:middle;margin-right:8px}
+  .action-bar i{display:block;height:100%;background:var(--brand)}
+
+  /* consumer app mock */
+  .phone{
+    background:var(--bg-ink);border-radius:22px;padding:14px 10px;max-width:330px;margin:0 auto;
+    position:relative;font-family:var(--sans);
+  }
+  .phone-top{display:flex;justify-content:space-between;align-items:center;padding:0 8px 10px;color:#c7bdad;font-size:10px;font-family:var(--mono);letter-spacing:.08em}
+  .chat-head{background:#1f232a;border-radius:14px 14px 0 0;padding:11px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px;font-family:var(--serif)}
+  .chat-who{color:#eee5d0;font-size:13px;font-weight:500}
+  .chat-status{color:#8d8575;font-size:10px;font-family:var(--mono);letter-spacing:.06em;margin-top:1px}
+  .chat-body{background:#1a1d22;padding:16px 12px;min-height:280px;max-height:320px;overflow:hidden}
+  .msg{
+    background:#2a2f37;color:#eee5d0;padding:10px 12px;border-radius:12px 12px 12px 3px;
+    font-size:12.5px;line-height:1.45;margin-bottom:8px;max-width:86%;
+  }
+  .msg strong{font-weight:600;color:#fff}
+  .msg.user{margin-left:auto;background:var(--brand);color:#fff;border-radius:12px 12px 3px 12px}
+  .msg-time{font-size:9px;color:#706856;font-family:var(--mono);margin-top:3px;letter-spacing:.04em}
+  .chat-input{background:#1f232a;border-radius:0 0 14px 14px;padding:10px 12px;display:flex;gap:8px;align-items:center;border-top:1px solid rgba(255,255,255,.06)}
+  .chat-input input{
+    flex:1;background:#2a2f37;border:none;color:#eee5d0;padding:8px 12px;border-radius:18px;font-size:12px;outline:none;font-family:var(--sans);
+  }
+  .chat-input button{background:var(--brand);color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+  .pincode-bar{display:flex;gap:6px;margin-bottom:14px}
+  .pincode-bar input{
+    flex:1;padding:9px 12px;border:1px solid var(--line-strong);background:var(--bg);font-family:var(--mono);
+    font-size:13px;letter-spacing:.05em;outline:none;
+  }
+  .pincode-bar input:focus{border-color:var(--ink)}
+  .pincode-bar button{
+    padding:9px 16px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:500;letter-spacing:.04em;
+  }
+  .pincode-result{border:1px solid var(--line);background:var(--bg);padding:14px;margin-bottom:16px;display:none}
+  .pincode-result.show{display:block}
+  .pincode-result .big{font-family:var(--serif);font-size:22px;letter-spacing:-.01em}
+  .pincode-result .chip{display:inline-block;padding:2px 8px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:500;margin-left:6px}
+
+  .bottom-grid-full{grid-column:1/-1}
+
+  /* ---------- Footer ---------- */
+  footer{
+    padding:24px 32px 40px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);gap:16px;flex-wrap:wrap;
+  }
+  footer .fl{display:flex;align-items:center;gap:16px}
+  footer .sep{width:1px;height:12px;background:var(--line-strong)}
+
+  /* section dividers */
+  .section-label{
+    padding:0 32px;margin-top:4px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);
+  }
+  .section-label span{display:inline-block;padding:3px 10px;border:1px solid var(--line-strong);background:var(--bg-card)}
+
+  /* Responsive */
+  @media(max-width:1100px){
+    .main,.bottom{grid-template-columns:1fr}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media(max-width:640px){
+    .topbar,.stakeholder-row,.kpis,.main,.bottom,footer{padding-left:18px;padding-right:18px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .hdr-title{font-size:24px}
+    .horizon button{padding:8px 4px;font-size:10px}
+    .weather-row{grid-template-columns:1fr}
+    .role-toggle{flex-wrap:wrap}
+    .role-toggle button{flex:1;min-width:120px}
+  }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">Aedes<span class="dot">.</span>AI</div>
+    <div class="brand-tag">India Dengue Intelligence · v1.0 POC</div>
+  </div>
+  <div class="top-meta">
+    <div class="top-date"><span class="live-dot"></span>Model refreshed · Apr 20, 2026 · 06:12 IST</div>
+  </div>
+</div>
+
+<!-- Stakeholder row -->
+<div class="stakeholder-row">
+  <div>
+    <div class="eyebrow">Operating view</div>
+    <h1 class="hdr-title">Forecasted dengue burden across India, calibrated to <em>Qdenga® launch planning</em> for the 2026 monsoon.</h1>
+  </div>
+  <div class="role-toggle" id="roleToggle">
+    <button class="active" data-role="takeda">Takeda Commercial</button>
+    <button data-role="hospital">Hospital Partner</button>
+    <button data-role="govt">State Government</button>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi">
+    <div class="kpi-label">National risk index</div>
+    <div><span class="kpi-value" id="kpi-risk">42</span><span class="kpi-unit">/ 100</span></div>
+    <div class="kpi-sub"><span class="up">▲ 11 pts</span>vs 4-week avg · pre-monsoon loading</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Districts · HIGH / V-HIGH risk</div>
+    <div><span class="kpi-value" id="kpi-districts">47</span><span class="kpi-unit">of 766</span></div>
+    <div class="kpi-sub"><span class="up">▲ 14</span>new districts this fortnight</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Forecast skill · 8-week out</div>
+    <div><span class="kpi-value" id="kpi-skill">0.78</span><span class="kpi-unit">R²</span></div>
+    <div class="kpi-sub">Versus random baseline · LSTM + vector model</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Dose-2 compliance cohort</div>
+    <div><span class="kpi-value" id="kpi-dose2">—</span><span class="kpi-unit">baseline</span></div>
+    <div class="kpi-sub">Populated from launch cohort · Aug 2026</div>
+  </div>
+</div>
+
+<!-- Main grid -->
+<div class="main">
+
+  <!-- LEFT: Map -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Pincode-resolution outbreak forecast</div>
+        <div class="panel-subtitle">State-level rollup · drill in to district view · weather-lagged ensemble</div>
+      </div>
+      <div class="panel-right" id="horizon-right">Horizon · Now</div>
+    </div>
+
+    <div class="horizon" id="horizon">
+      <button class="active" data-h="0">Now</button>
+      <button data-h="2">+2 wk</button>
+      <button data-h="4">+4 wk</button>
+      <button data-h="8">+8 wk</button>
+      <button data-h="12">+12 wk</button>
+    </div>
+
+    <div id="mapWrap">
+      <div class="map-loading">Loading India topology…</div>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+
+    <div class="legend">
+      <div class="legend-label">Risk score</div>
+      <div class="legend-scale">
+        <div style="background:var(--risk-0)"></div>
+        <div style="background:var(--risk-1)"></div>
+        <div style="background:var(--risk-2)"></div>
+        <div style="background:var(--risk-3)"></div>
+        <div style="background:var(--risk-4)"></div>
+        <div style="background:var(--risk-5)"></div>
+      </div>
+      <div class="legend-end">0 → 100</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Selected region -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Region detail</div>
+        <div class="panel-subtitle" id="detail-sub">Select a state to drill in</div>
+      </div>
+      <div class="panel-right" id="detail-right">AUTO-SELECTED</div>
+    </div>
+
+    <div class="state-head">
+      <div>
+        <div class="state-name" id="stName">Tamil Nadu</div>
+        <div class="state-meta" id="stMeta">Pop. 76.8 M · 38 districts · hyperendemic · all 4 serotypes</div>
+      </div>
+      <div class="risk-score">
+        <div class="num" id="stScore">68</div>
+        <div class="label" id="stLabel">High risk</div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="caseChart" role="img" aria-label="Weekly dengue case count, historical and forecast"></canvas>
+    </div>
+    <div class="chart-caption">Weekly reported cases · 26-wk history + 12-wk forecast · 80% CI shaded</div>
+
+    <div class="weather-row" id="weatherRow">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="brief">
+      <div class="brief-tag"><span class="llm-dot"></span>LLM-synthesised outbreak brief · <span id="briefRole">Takeda Commercial view</span></div>
+      <div class="brief-body" id="briefBody"></div>
+      <div class="brief-actions" id="briefActions"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom stakeholder panel -->
+<div class="section-label" id="stakeLabel"><span>Stakeholder workflow</span></div>
+<div class="bottom" id="bottomRow">
+
+  <!-- LEFT: Deployment table / inventory / vector control -->
+  <div class="panel" id="bottomLeft">
+    <!-- filled by JS based on role -->
+  </div>
+
+  <!-- RIGHT: Consumer app preview (always shown for Takeda; inventory for others) -->
+  <div class="panel" id="bottomRight">
+    <!-- filled by JS based on role -->
+  </div>
+
+</div>
+
+<footer>
+  <div class="fl">
+    <div>Aedes.AI · POC Build</div>
+    <div class="sep"></div>
+    <div>Data: IMD · NVBDCP · IDSP · ICMR · Simulated for demo</div>
+  </div>
+  <div class="fl">
+    <div>DPDP 2023 compliant architecture</div>
+    <div class="sep"></div>
+    <div>Map: political boundaries as per Government of India</div>
+    <div class="sep"></div>
+    <div>Prepared for Takeda India strategy review</div>
+  </div>
+</footer>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ============================================================
+ *  SIMULATED DATA — calibrated to realistic Indian dengue pattern
+ * ============================================================ */
+
+// State seed values: (baseline intensity 0-1, population M, districts)
+// Higher values for southern/western endemic states per NVBDCP data.
+const STATE_META = {
+  "Tamil Nadu":       {code:"TN",   baseline:0.78, pop:76.8, districts:38, pos:[0.44,0.86]},
+  "Kerala":           {code:"KL",   baseline:0.82, pop:33.4, districts:14, pos:[0.31,0.92]},
+  "Karnataka":        {code:"KA",   baseline:0.74, pop:64.0, districts:31, pos:[0.38,0.78]},
+  "Maharashtra":      {code:"MH",   baseline:0.70, pop:122.0, districts:36, pos:[0.34,0.60]},
+  "Andhra Pradesh":   {code:"AP",   baseline:0.66, pop:49.4, districts:26, pos:[0.51,0.78]},
+  "Telangana":        {code:"TS",   baseline:0.63, pop:35.2, districts:33, pos:[0.47,0.72]},
+  "Gujarat":          {code:"GJ",   baseline:0.58, pop:60.4, districts:33, pos:[0.21,0.52]},
+  "Delhi":            {code:"DL",   baseline:0.72, pop:19.8, districts:11, pos:[0.40,0.28]},
+  "Uttar Pradesh":    {code:"UP",   baseline:0.54, pop:199.8, districts:75, pos:[0.55,0.35]},
+  "Rajasthan":        {code:"RJ",   baseline:0.52, pop:68.5, districts:33, pos:[0.30,0.38]},
+  "West Bengal":      {code:"WB",   baseline:0.61, pop:91.3, districts:23, pos:[0.75,0.49]},
+  "Odisha":           {code:"OR",   baseline:0.56, pop:42.0, districts:30, pos:[0.66,0.62]},
+  "Madhya Pradesh":   {code:"MP",   baseline:0.47, pop:72.6, districts:52, pos:[0.45,0.50]},
+  "Bihar":            {code:"BR",   baseline:0.44, pop:104.1, districts:38, pos:[0.68,0.40]},
+  "Punjab":           {code:"PB",   baseline:0.42, pop:27.7, districts:22, pos:[0.32,0.22]},
+  "Haryana":          {code:"HR",   baseline:0.48, pop:25.4, districts:22, pos:[0.37,0.27]},
+  "Jharkhand":        {code:"JH",   baseline:0.40, pop:33.0, districts:24, pos:[0.70,0.47]},
+  "Chhattisgarh":     {code:"CT",   baseline:0.38, pop:25.5, districts:27, pos:[0.56,0.55]},
+  "Assam":            {code:"AS",   baseline:0.45, pop:31.2, districts:35, pos:[0.88,0.40]},
+  "Uttarakhand":      {code:"UT",   baseline:0.32, pop:10.1, districts:13, pos:[0.46,0.24]},
+  "Himachal Pradesh": {code:"HP",   baseline:0.22, pop:6.9,  districts:12, pos:[0.38,0.18]},
+  "Goa":              {code:"GA",   baseline:0.55, pop:1.5,  districts:2,  pos:[0.28,0.72]},
+  "Jammu and Kashmir":{code:"JK",   baseline:0.18, pop:13.6, districts:20, pos:[0.32,0.12]},
+  "Ladakh":           {code:"LA",   baseline:0.08, pop:0.3,  districts:7,  pos:[0.40,0.08]},
+  "Tripura":          {code:"TR",   baseline:0.38, pop:3.7,  districts:8,  pos:[0.86,0.48]},
+  "Meghalaya":        {code:"ML",   baseline:0.35, pop:3.0,  districts:11, pos:[0.84,0.42]},
+  "Manipur":          {code:"MN",   baseline:0.30, pop:2.9,  districts:16, pos:[0.90,0.45]},
+  "Mizoram":          {code:"MZ",   baseline:0.28, pop:1.1,  districts:8,  pos:[0.89,0.50]},
+  "Nagaland":         {code:"NL",   baseline:0.30, pop:2.0,  districts:11, pos:[0.90,0.40]},
+  "Arunachal Pradesh":{code:"AR",   baseline:0.22, pop:1.4,  districts:25, pos:[0.92,0.33]},
+  "Sikkim":           {code:"SK",   baseline:0.15, pop:0.6,  districts:4,  pos:[0.80,0.34]},
+  "Puducherry":       {code:"PY",   baseline:0.72, pop:1.3,  districts:4,  pos:[0.46,0.84]},
+  "Chandigarh":       {code:"CH",   baseline:0.45, pop:1.1,  districts:1,  pos:[0.36,0.24]},
+  "Andaman and Nicobar Islands":{code:"AN",baseline:0.40,pop:0.4,districts:3,pos:[0.95,0.85]},
+  "Dadra and Nagar Haveli and Daman and Diu":{code:"DH",baseline:0.35,pop:0.59,districts:3,pos:[0.23,0.57]},
+  "Lakshadweep":      {code:"LD",   baseline:0.25, pop:0.06, districts:1,  pos:[0.18,0.85]}
+};
+
+// Seasonality curve — normalised by current week (week 16 of year = late April)
+// In India, dengue rises from week 25 (late June), peaks ~week 36-40 (Sept-Oct).
+// Horizon 0 = now (late April, pre-monsoon), +12wk = mid-July (pre-peak rise).
+function seasonalMultiplier(weekOffset){
+  const currentWeek = 16; // current = week 16 of year
+  const targetWeek = currentWeek + weekOffset;
+  // cosine-shaped year curve peaking at week 38
+  const radians = 2 * Math.PI * (targetWeek - 38) / 52;
+  const baseline = 0.25;
+  const amplitude = 0.75;
+  const val = baseline + amplitude * (1 + Math.cos(radians)) / 2;
+  // Clamp 0.25 - 1.0
+  return Math.max(0.25, Math.min(1.0, val));
+}
+
+function riskScore(baseline, weekOffset){
+  const mul = seasonalMultiplier(weekOffset);
+  // Southern states seasonality slightly earlier; let's not over-engineer
+  const score = 100 * baseline * mul;
+  // Add small deterministic jitter from state code hash for variation
+  return Math.round(Math.max(0, Math.min(100, score)));
+}
+
+function riskLabel(score){
+  if(score >= 75) return {label:"Critical", color:"var(--risk-5)", ramp:"V-HIGH"};
+  if(score >= 60) return {label:"Very high", color:"var(--risk-4)", ramp:"V-HIGH"};
+  if(score >= 45) return {label:"High", color:"var(--risk-3)", ramp:"HIGH"};
+  if(score >= 30) return {label:"Moderate", color:"var(--risk-2)", ramp:"MOD"};
+  if(score >= 15) return {label:"Low", color:"var(--risk-1)", ramp:"LOW"};
+  return {label:"Very low", color:"var(--risk-0)", ramp:"V-LOW"};
+}
+
+// Weather signals per state (simplified — temp, humidity, rainfall)
+function weatherFor(state, weekOffset){
+  const m = STATE_META[state];
+  if(!m) return {temp:28, hum:60, rain:15};
+  const mul = seasonalMultiplier(weekOffset);
+  // baseline temp depends on latitude; rain and humidity scale with monsoon
+  const temp = Math.round((28 + 4*mul - m.pos[1]*4) * 10)/10;
+  const hum  = Math.round(55 + 25*mul + m.baseline*10);
+  const rain = Math.round(5 + 180*mul*m.baseline);
+  return {temp, hum, rain};
+}
+
+// Historical (last 26 wks) + forecast (next 12 wks) series
+function caseSeries(state){
+  const m = STATE_META[state];
+  const out = {hist:[], fore:[], foreLow:[], foreHigh:[]};
+  for(let w = -26; w <= 0; w++){
+    const val = m.baseline * 1400 * seasonalMultiplier(w) * (0.85 + Math.abs(Math.sin(w*1.3))*0.3);
+    out.hist.push(Math.round(val));
+  }
+  for(let w = 1; w <= 12; w++){
+    const val = m.baseline * 1400 * seasonalMultiplier(w);
+    const jitter = 0.88 + Math.abs(Math.cos(w*1.1))*0.24;
+    out.fore.push(Math.round(val * jitter));
+    out.foreLow.push(Math.round(val * 0.72));
+    out.foreHigh.push(Math.round(val * 1.28));
+  }
+  return out;
+}
+
+/* ============================================================
+ *  LLM-STYLE BRIEF TEMPLATES (simulated outputs)
+ *  In production, these are generated by Claude/GPT per-state per-role
+ *  from real weather + surveillance + news signals.
+ * ============================================================ */
+
+function generateBrief(state, role, horizon){
+  const m = STATE_META[state];
+  const score = riskScore(m.baseline, horizon);
+  const lbl = riskLabel(score);
+  const wx = weatherFor(state, horizon);
+  const series = caseSeries(state);
+  const latestFore = series.fore[horizon === 0 ? 3 : Math.min(horizon, 11)];
+  const latestHist = series.hist[series.hist.length - 1];
+  const delta = Math.round((latestFore / Math.max(latestHist,1) - 1) * 100);
+  const briefTime = {0:"current week", 2:"2 weeks out", 4:"4 weeks out", 8:"8 weeks out", 12:"12 weeks out"}[horizon];
+
+  const templates = {
+    takeda: {
+      body:`<strong>${state} is tracking at a <em>${lbl.label.toLowerCase()}</em> risk score (${score}/100)</strong> for the ${briefTime} horizon. The weather-lagged model flags ${wx.temp}°C mean, ${wx.hum}% humidity, and ${wx.rain} mm projected rainfall — all three crossing the established dengue transmission thresholds (T > 27°C, RH 60–78%, sustained precipitation).<br><br>Case forecast is ${latestFore.toLocaleString()} weekly cases (${delta > 0 ? "+" : ""}${delta}% vs trailing 4-week average). ${m.districts} districts in scope; 4 metro catchments account for ~60% of private-market revenue potential. <strong>Commercial recommendation: surge MR coverage by +40% in top-3 pincode clusters from week +4, pre-position Qdenga inventory at Apollo and Fortis partner hospitals, and trigger programmatic digital campaigns against parents of 4–16 year olds in the selected catchment.</strong> Second-dose reminder wave for Feb/Mar 2026 Dose-1 cohort should fire in the next 10 days — projected dose-2 uptake lift of 12–18% vs control.`,
+      actions:["Generate MR deployment plan", "Preview OOH media buy", "Export KAM brief · Apollo Chennai"]
+    },
+    hospital: {
+      body:`<strong>Catchment area forecast for ${state}: ${lbl.label.toLowerCase()} risk (${score}/100) ${briefTime}.</strong> Model projects ${latestFore.toLocaleString()} weekly symptomatic cases across the state, of which roughly 4–6% typically require hospitalisation based on historical NVBDCP ratios. For a 500-bed tertiary facility in this catchment, expected dengue admissions rise to 28–42/week at peak — <em>plan for 1.8× normal platelet and IV fluid consumption from week +6 onward.</em><br><br><strong>Vaccine inventory recommendation: Qdenga doses for pre-season pediatric push, with a second wave 12 weeks later to close the dose-2 loop.</strong> Aedes.AI will auto-schedule dose-2 reminders for your vaccinated cohort via WhatsApp and push your EMR-integrated recall list 14 days before each due date. Clinical readiness alert is live — your ICU dengue protocol, fluid resuscitation SOP, and tourniquet testing refresher have been pushed to the chief medical officer dashboard.`,
+      actions:["Push inventory order", "Trigger dose-2 recall wave", "Download ICU readiness pack"]
+    },
+    govt: {
+      body:`<strong>${state} enters a ${lbl.label.toLowerCase()} risk window (${score}/100) over the next ${horizon === 0 ? "fortnight" : horizon + " weeks"}.</strong> Temperature and humidity are both above the transmission threshold in ${Math.max(2, Math.round(m.districts * 0.35))} of ${m.districts} districts; rainfall-lagged case projection is ${latestFore.toLocaleString()} weekly reportable cases at the state level. <em>Top three districts flagged for immediate vector-control intensification and community mobilisation.</em><br><br><strong>Programmatic recommendations</strong> under the NVBDCP framework: (1) accelerate the July Dengue Prevention Month fogging schedule by 3 weeks in flagged districts; (2) activate ASHA and ANM fever-case line-listing in the 47 pincode clusters attached to this brief; (3) open a supplementary 50,000-dose procurement dialogue for high-burden districts to pilot paediatric Qdenga in UPHCs. Aedes.AI is providing this intelligence as a complimentary public health capability — your state NHM dashboard is refreshed every 72 hours.`,
+      actions:["Download district brief · PDF", "Trigger ASHA line-listing alert", "Schedule NHM review call"]
+    }
+  };
+  return templates[role];
+}
+
+/* ============================================================
+ *  STATE STATE :)  (global UI state)
+ * ============================================================ */
+const UI = {
+  selectedState: "Tamil Nadu",
+  horizon: 0,
+  role: "takeda",
+  paths: null,
+  chart: null
+};
+
+/* ============================================================
+ *  RENDERING
+ * ============================================================ */
+
+function updateKPIs(){
+  // National risk = pop-weighted mean
+  let totWeight = 0, totRisk = 0, high = 0;
+  for(const s in STATE_META){
+    const m = STATE_META[s];
+    const sc = riskScore(m.baseline, UI.horizon);
+    totRisk += sc * m.pop;
+    totWeight += m.pop;
+    if(sc >= 45) high++;
+  }
+  const nat = Math.round(totRisk / totWeight);
+  document.getElementById('kpi-risk').textContent = nat;
+  // crudely scale districts count
+  const estHigh = Math.round(high * 18 + seasonalMultiplier(UI.horizon) * 80);
+  document.getElementById('kpi-districts').textContent = estHigh;
+
+  document.getElementById('horizon-right').textContent =
+    UI.horizon === 0 ? "Horizon · Now" : `Horizon · +${UI.horizon} wk`;
+}
+
+function colorFor(score){
+  if(score >= 75) return "var(--risk-5)";
+  if(score >= 60) return "var(--risk-4)";
+  if(score >= 45) return "var(--risk-3)";
+  if(score >= 30) return "var(--risk-2)";
+  if(score >= 15) return "var(--risk-1)";
+  return "var(--risk-0)";
+}
+
+function repaintMap(){
+  if(!UI.paths) return;
+  UI.paths.attr("fill", d => {
+    const name = d.properties.name;
+    const m = STATE_META[name];
+    if(!m) return "var(--line)";
+    return colorFor(riskScore(m.baseline, UI.horizon));
+  });
+  UI.paths.classed("selected", d => d.properties.name === UI.selectedState);
+}
+
+function renderDetail(){
+  const m = STATE_META[UI.selectedState];
+  if(!m){ return; }
+  const score = riskScore(m.baseline, UI.horizon);
+  const lbl = riskLabel(score);
+
+  document.getElementById('stName').textContent = UI.selectedState;
+  document.getElementById('stMeta').textContent =
+    `Pop. ${m.pop} M · ${m.districts} districts · hyperendemic · all 4 serotypes`;
+  document.getElementById('stScore').textContent = score;
+  const lblEl = document.getElementById('stLabel');
+  lblEl.textContent = lbl.label;
+  lblEl.style.color = lbl.color;
+  document.getElementById('detail-sub').textContent =
+    `Weather-lagged ensemble · ${UI.horizon === 0 ? "current week" : "+" + UI.horizon + " weeks"}`;
+  document.getElementById('detail-right').textContent =
+    UI.horizon === 0 ? "SNAPSHOT" : `FORECAST · +${UI.horizon}W`;
+
+  // Weather
+  const wx = weatherFor(UI.selectedState, UI.horizon);
+  const tempThresh = wx.temp >= 27;
+  const humThresh = wx.hum >= 60 && wx.hum <= 82;
+  const rainThresh = wx.rain >= 40;
+  const wxRow = document.getElementById('weatherRow');
+  wxRow.innerHTML = `
+    <div class="weather-card">
+      <div class="weather-label">Mean temp</div>
+      <div class="weather-val">${wx.temp}<span class="unit">°C</span></div>
+      <div class="weather-signal ${tempThresh ? 'pos' : 'neu'}">
+        <span class="arrow">${tempThresh ? '↑' : '·'}</span>
+        ${tempThresh ? 'Above 27°C threshold' : 'Below threshold'}
+      </div>
+    </div>
+    <div class="weather-card">
+      <div class="weather-label">Humidity</div>
+      <div class="weather-val">${wx.hum}<span class="unit">%</span></div>
+      <div class="weather-signal ${humThresh ? 'pos' : 'neu'}">
+        <span class="arrow">${humThresh ? '↑' : '·'}</span>
+        ${humThresh ? 'In 60–82% risk band' : 'Outside risk band'}
+      </div>
+    </div>
+    <div class="weather-card">
+      <div class="weather-label">Rainfall · wk</div>
+      <div class="weather-val">${wx.rain}<span class="unit">mm</span></div>
+      <div class="weather-signal ${rainThresh ? 'pos' : 'neu'}">
+        <span class="arrow">${rainThresh ? '↑' : '·'}</span>
+        ${rainThresh ? 'Pooling-risk rainfall' : 'Below pooling threshold'}
+      </div>
+    </div>
+  `;
+
+  // Chart
+  drawChart();
+
+  // Brief
+  const brief = generateBrief(UI.selectedState, UI.role, UI.horizon);
+  document.getElementById('briefBody').innerHTML = brief.body;
+  const ba = document.getElementById('briefActions');
+  ba.innerHTML = brief.actions.map(a => `<span class="pill">${a}</span>`).join("");
+  const roleLabels = {takeda:"Takeda Commercial view", hospital:"Hospital Partner view", govt:"State Government view"};
+  document.getElementById('briefRole').textContent = roleLabels[UI.role];
+}
+
+function drawChart(){
+  const ctx = document.getElementById('caseChart');
+  if(!ctx) return;
+  const series = caseSeries(UI.selectedState);
+
+  const labels = [];
+  for(let w = -26; w <= 0; w++) labels.push(`${w}`);
+  for(let w = 1; w <= 12; w++) labels.push(`+${w}`);
+
+  const histData = series.hist.concat(series.fore.map(_ => null));
+  const nulls26 = Array(27).fill(null);
+  const foreData = nulls26.slice(0, -1).concat([series.hist[series.hist.length-1]], series.fore);
+  const loBand = nulls26.slice(0, -1).concat([series.hist[series.hist.length-1]], series.foreLow);
+  const hiBand = nulls26.slice(0, -1).concat([series.hist[series.hist.length-1]], series.foreHigh);
+
+  if(UI.chart){ UI.chart.destroy(); }
+  UI.chart = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Upper CI', data:hiBand, borderColor:'transparent',
+          backgroundColor:'rgba(168,55,43,0.10)', fill:'+1', pointRadius:0, tension:0.35
+        },
+        {
+          label:'Lower CI', data:loBand, borderColor:'transparent',
+          backgroundColor:'rgba(168,55,43,0.10)', fill:false, pointRadius:0, tension:0.35
+        },
+        {
+          label:'Historical', data:histData, borderColor:'#1B1D21', borderWidth:1.8,
+          pointRadius:0, fill:false, tension:0.3
+        },
+        {
+          label:'Forecast', data:foreData, borderColor:'#A8372B', borderWidth:2,
+          borderDash:[4,4], pointRadius:0, fill:false, tension:0.3
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#15181B', titleFont:{family:"JetBrains Mono", size:10},
+          bodyFont:{family:"DM Sans", size:12}, padding:10, cornerRadius:2,
+          callbacks:{
+            title: items => `Week ${items[0].label}`,
+            label: item => {
+              if(item.dataset.label === 'Historical' || item.dataset.label === 'Forecast')
+                return `${item.dataset.label}: ${item.raw?.toLocaleString?.() ?? '—'} cases`;
+              return null;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{display:false},
+          ticks:{font:{family:"JetBrains Mono",size:9}, color:'#76716A', maxTicksLimit:10, autoSkip:true}
+        },
+        y:{
+          grid:{color:'#D9D2C3', drawBorder:false},
+          ticks:{font:{family:"JetBrains Mono",size:9}, color:'#76716A',
+                  callback: v => v >= 1000 ? (v/1000).toFixed(1)+'k' : v}
+        }
+      }
+    }
+  });
+}
+
+/* ============================================================
+ *  BOTTOM STAKEHOLDER PANEL (changes per role)
+ * ============================================================ */
+
+function topDeployments(){
+  const list = Object.keys(STATE_META).map(n => {
+    const m = STATE_META[n];
+    const sc = riskScore(m.baseline, UI.horizon);
+    return {state:n, score:sc, pop:m.pop, dist:m.districts};
+  }).sort((a,b) => b.score - a.score).slice(0, 10);
+  return list;
+}
+
+function renderBottom(){
+  const left = document.getElementById('bottomLeft');
+  const right = document.getElementById('bottomRight');
+
+  if(UI.role === "takeda"){
+    const deps = topDeployments();
+    const maxRevPot = deps[0].score * deps[0].pop;
+    left.innerHTML = `
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">Priority territory deployment</div>
+          <div class="panel-subtitle">Top-10 states · MR allocation + media spend signal · updated weekly</div>
+        </div>
+        <div class="panel-right">RANK · ${UI.horizon === 0 ? "NOW" : "+"+UI.horizon+"W"}</div>
+      </div>
+      <table class="deploy">
+        <thead><tr>
+          <th style="width:30px"></th><th>Territory</th><th style="text-align:center">Risk</th>
+          <th style="text-align:center">Revenue potential</th><th>Action intensity</th>
+        </tr></thead>
+        <tbody>
+          ${deps.map((d,i) => {
+            const lbl = riskLabel(d.score);
+            const revPot = d.score * d.pop;
+            const revBar = Math.round((revPot / maxRevPot) * 100);
+            return `<tr>
+              <td class="rank">${i+1}</td>
+              <td>
+                <div class="city">${d.state}</div>
+                <div class="city-sub">${d.dist} districts · ${d.pop.toFixed(1)}M pop</div>
+              </td>
+              <td style="text-align:center">
+                <span class="risk-pill-sm" style="background:${lbl.color};color:#fff">${lbl.ramp}</span>
+              </td>
+              <td style="text-align:center">
+                <div class="city" style="font-size:16px">${Math.round(revPot/10)}</div>
+                <div class="city-sub">index</div>
+              </td>
+              <td>
+                <span class="action-bar"><i style="width:${revBar}%"></i></span>
+                <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${revBar}%</span>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+    right.innerHTML = renderConsumerAppRight();
+  }
+  else if(UI.role === "hospital"){
+    left.innerHTML = `
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">Catchment inventory planner</div>
+          <div class="panel-subtitle">Recommended Qdenga doses for next 12 weeks · partner hospital view</div>
+        </div>
+        <div class="panel-right">APOLLO · CHENNAI</div>
+      </div>
+      ${inventoryPlannerHTML()}
+    `;
+    right.innerHTML = `
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">Clinical readiness</div>
+          <div class="panel-subtitle">Auto-pushed 6 weeks before forecasted peak</div>
+        </div>
+        <div class="panel-right">CHECKLIST</div>
+      </div>
+      ${clinicalReadinessHTML()}
+    `;
+  }
+  else { // govt
+    left.innerHTML = `
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">District outbreak risk · top 10</div>
+          <div class="panel-subtitle">Flagged pincodes for immediate vector-control intensification</div>
+        </div>
+        <div class="panel-right">NVBDCP · NHM</div>
+      </div>
+      ${districtTableHTML()}
+    `;
+    right.innerHTML = `
+      <div class="panel-hdr">
+        <div>
+          <div class="panel-title">Vector-control targeting</div>
+          <div class="panel-subtitle">Fogging + source reduction signal · ASHA line-listing</div>
+        </div>
+        <div class="panel-right">AUTO-BRIEF</div>
+      </div>
+      ${vectorControlHTML()}
+    `;
+  }
+}
+
+function renderConsumerAppRight(){
+  const m = STATE_META[UI.selectedState];
+  const score = riskScore(m.baseline, Math.max(UI.horizon, 8));
+  const lbl = riskLabel(score);
+  return `
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Consumer engagement preview</div>
+        <div class="panel-subtitle">Pincode risk · WhatsApp outbreak alert · dose-2 reminder loop</div>
+      </div>
+      <div class="panel-right">B2C</div>
+    </div>
+
+    <div class="pincode-bar">
+      <input type="text" placeholder="Enter pincode (try 600028)" id="pincodeInp" maxlength="6" />
+      <button onclick="lookupPincode()">Check</button>
+    </div>
+    <div class="pincode-result" id="pincodeResult"></div>
+
+    <div class="phone">
+      <div class="phone-top">
+        <span>9:41 AM</span>
+        <span>Aedes.AI</span>
+      </div>
+      <div class="chat-head">
+        <div class="avatar">A</div>
+        <div>
+          <div class="chat-who">Aedes.AI · Dengue alerts</div>
+          <div class="chat-status">verified · last seen now</div>
+        </div>
+      </div>
+      <div class="chat-body">
+        <div class="msg">
+          <strong>Monsoon watch · ${UI.selectedState}</strong><br/>
+          Your area is entering a <em>${lbl.label.toLowerCase()}</em> dengue window over the next 8 weeks. Temperature, humidity, and rainfall trends are crossing transmission thresholds.
+          <div class="msg-time">09:32 AM</div>
+        </div>
+        <div class="msg">
+          Qdenga®, the WHO-prequalified dengue vaccine from Takeda, is now available at partner clinics near you. Two doses, three months apart. Protection regardless of prior infection.
+          <div class="msg-time">09:32 AM</div>
+        </div>
+        <div class="msg user">
+          Find a clinic near 600028
+          <div class="msg-time" style="color:rgba(255,255,255,.6)">09:33 AM</div>
+        </div>
+        <div class="msg">
+          <strong>3 clinics within 2.4 km:</strong><br/>
+          • Apollo Children's Hospital · 1.1 km<br/>
+          • Kauvery Hospital, Alwarpet · 1.7 km<br/>
+          • Rainbow Pediatric · 2.4 km<br/>
+          Reply <strong>BOOK 1</strong> to schedule Dose 1.
+          <div class="msg-time">09:33 AM</div>
+        </div>
+      </div>
+      <div class="chat-input">
+        <input placeholder="Reply…" />
+        <button>▸</button>
+      </div>
+    </div>
+  `;
+}
+
+function inventoryPlannerHTML(){
+  const m = STATE_META[UI.selectedState];
+  const weeklyBase = Math.round(m.pop * 1.2 * seasonalMultiplier(UI.horizon));
+  const rows = [];
+  for(let w = 0; w <= 12; w += 2){
+    const mul = seasonalMultiplier(w);
+    const doses = Math.round(weeklyBase * mul * 1.4);
+    const fill = Math.round(mul * 100);
+    rows.push({week:w, doses, fill});
+  }
+  return `
+    <table class="deploy">
+      <thead><tr>
+        <th>Week horizon</th><th style="text-align:right">Doses · Qdenga</th><th>Demand intensity</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => `<tr>
+          <td><div class="city">${r.week === 0 ? "This week" : "+"+r.week+" weeks"}</div>
+          <div class="city-sub">${r.week === 0 ? "snapshot" : "forecast"}</div></td>
+          <td style="text-align:right"><div class="city" style="font-size:17px">${r.doses.toLocaleString()}</div>
+          <div class="city-sub" style="text-align:right">doses</div></td>
+          <td><span class="action-bar" style="width:120px"><i style="width:${r.fill}%"></i></span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${r.fill}%</span></td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;padding:12px 14px;background:var(--bg);border-left:3px solid var(--brand);font-size:12.5px;line-height:1.55">
+      <strong style="font-family:var(--serif);font-size:14px">Cold chain note.</strong> Qdenga requires 2–8°C storage. Your Apollo Chennai facility has 4,500-dose capacity in the current cold-chain line; the model suggests a supplementary reefer allocation from week +6 to handle the peak-season surge.
+    </div>
+  `;
+}
+
+function clinicalReadinessHTML(){
+  const items = [
+    {t:"ICU dengue protocol refresh", s:"done", d:"Last reviewed Mar 2026"},
+    {t:"Platelet & FFP stock · 1.8× baseline", s:"pending", d:"Trigger at +4 wk"},
+    {t:"Tourniquet testing refresher · OPD", s:"done", d:"All 14 OPD rooms trained"},
+    {t:"Fluid resuscitation SOP · paediatrics", s:"pending", d:"CMO sign-off needed"},
+    {t:"NS1/IgM rapid kit inventory", s:"warning", d:"42% below projected demand"},
+    {t:"Dengue warning-sign patient education", s:"done", d:"Tamil + English leaflets live"},
+  ];
+  return `
+    <div style="display:flex;flex-direction:column;gap:9px">
+    ${items.map(it => {
+      const col = it.s === "done" ? "#5b8b5e" : (it.s === "warning" ? "#A8372B" : "#B8875A");
+      const sym = it.s === "done" ? "✓" : (it.s === "warning" ? "!" : "○");
+      return `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line)">
+        <div style="width:26px;height:26px;border-radius:50%;background:${col};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex-shrink:0">${sym}</div>
+        <div style="flex:1">
+          <div style="font-weight:500;font-size:13px">${it.t}</div>
+          <div style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.03em">${it.d}</div>
+        </div>
+      </div>`;
+    }).join("")}
+    </div>
+  `;
+}
+
+function districtTableHTML(){
+  // Generate 10 district names keyed by state + index
+  const stateDistMap = {
+    "Tamil Nadu":["Chennai","Coimbatore","Madurai","Salem","Tiruchirappalli","Tiruppur","Erode","Vellore","Dindigul","Thanjavur"],
+    "Kerala":["Thiruvananthapuram","Ernakulam","Kozhikode","Thrissur","Kannur","Alappuzha","Kollam","Palakkad","Kottayam","Malappuram"],
+    "Karnataka":["Bengaluru Urban","Mysuru","Mangaluru","Hubballi","Belagavi","Tumakuru","Ballari","Davanagere","Shivamogga","Raichur"],
+    "Maharashtra":["Mumbai Suburban","Pune","Thane","Nagpur","Nashik","Aurangabad","Solapur","Kolhapur","Amravati","Nanded"]
+  };
+  const defaultList = ["District A","District B","District C","District D","District E","District F","District G","District H","District I","District J"];
+  const dists = stateDistMap[UI.selectedState] || defaultList;
+  const m = STATE_META[UI.selectedState];
+  return `
+    <table class="deploy">
+      <thead><tr>
+        <th style="width:30px">#</th><th>District</th><th style="text-align:center">Risk</th><th style="text-align:center">Weekly cases</th><th style="text-align:center">Action</th>
+      </tr></thead>
+      <tbody>
+        ${dists.map((d,i) => {
+          const variation = 0.55 + Math.abs(Math.sin((i+1)*1.9))*0.45;
+          const sc = Math.round(riskScore(m.baseline, UI.horizon) * variation);
+          const lbl = riskLabel(sc);
+          const cases = Math.round(m.pop * 12 * m.baseline * seasonalMultiplier(UI.horizon) * variation);
+          const action = sc >= 60 ? "FOG +LINE LIST" : (sc >= 45 ? "FOG" : (sc >= 30 ? "MONITOR" : "HOLD"));
+          return `<tr>
+            <td class="rank">${i+1}</td>
+            <td><div class="city">${d}</div><div class="city-sub">${UI.selectedState}</div></td>
+            <td style="text-align:center"><span class="risk-pill-sm" style="background:${lbl.color};color:#fff">${sc}</span></td>
+            <td style="text-align:center"><span style="font-family:var(--mono);font-size:13px">${cases.toLocaleString()}</span></td>
+            <td style="text-align:center"><span style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:${sc>=45?'#A8372B':'var(--muted)'};font-weight:600">${action}</span></td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function vectorControlHTML(){
+  return `
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--bg);border:1px solid var(--line);padding:14px">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Recommended intervention · next 14 days</div>
+        <div style="font-family:var(--serif);font-size:16px;font-weight:500;margin-bottom:8px">Intensify vector control in 3 flagged districts</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--ink-2)">Advance the July fogging schedule by 3 weeks. Priority neighbourhoods identified from social signals, rainfall anomalies, and recent sentinel-site fever cluster reports.</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line);padding:14px">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">ASHA deployment</div>
+        <div style="font-family:var(--serif);font-size:16px;font-weight:500;margin-bottom:8px">Activate fever case line-listing in 47 pincode clusters</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--ink-2)">WhatsApp-based structured survey pushed to ~2,300 ASHA and ANM workers. Vernacular voice-note capture; LLM extracts and maps fever clusters to PHC catchments in near-real-time.</div>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--line);padding:14px">
+        <div style="font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Qdenga pilot dialogue</div>
+        <div style="font-family:var(--serif);font-size:16px;font-weight:500;margin-bottom:8px">Open 50,000-dose procurement conversation</div>
+        <div style="font-size:13px;line-height:1.55;color:var(--ink-2)">Paediatric pilot in 4 high-burden districts · UPHC channel · supported by state NHM. Cost-per-DALY-averted case submitted alongside NVBDCP monthly review.</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+ *  MAP
+ * ============================================================ */
+
+async function drawMap(){
+  const wrap = document.getElementById('mapWrap');
+  wrap.innerHTML = "";
+
+  const width = wrap.clientWidth || 620;
+  const height = 520;
+
+  const svg = d3.select(wrap).append("svg")
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .attr("preserveAspectRatio","xMidYMid meet");
+
+  try{
+    // Primary: Indian-perspective map (includes PoK, Aksai Chin as part of India;
+    // Arunachal Pradesh fully included) — from udit-001/india-maps-data, which
+    // uses the post-2019 36-entity layout (J&K + Ladakh as separate UTs).
+    let features = null;
+    const SOURCES = [
+      {url:"https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@ef25ebc/topojson/india.json", fmt:"topo"},
+      {url:"https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@ef25ebc/geojson/india.geojson", fmt:"geo"}
+    ];
+    for(const src of SOURCES){
+      try {
+        const data = await d3.json(src.url);
+        if(src.fmt === "topo"){
+          const objKey = Object.keys(data.objects)[0];
+          features = topojson.feature(data, data.objects[objKey]).features;
+        } else {
+          features = data.features;
+        }
+        if(features && features.length) break;
+      } catch(e){ /* try next */ }
+    }
+    if(!features) throw new Error("No topology source reachable");
+
+    // State-name normaliser: handle multiple property conventions and
+    // map the source's names to our canonical STATE_META keys.
+    const NAME_ALIASES = {
+      "NCT of Delhi":"Delhi","National Capital Territory of Delhi":"Delhi",
+      "Orissa":"Odisha","Pondicherry":"Puducherry","Uttaranchal":"Uttarakhand",
+      "Dadara & Nagar Havelli":"Dadra and Nagar Haveli and Daman and Diu",
+      "Dadra and Nagar Haveli":"Dadra and Nagar Haveli and Daman and Diu",
+      "Daman and Diu":"Dadra and Nagar Haveli and Daman and Diu",
+      "Dadra and Nagar Haveli and Daman and Diu":"Dadra and Nagar Haveli and Daman and Diu",
+      "Jammu & Kashmir":"Jammu and Kashmir",
+      "Andaman & Nicobar":"Andaman and Nicobar Islands",
+      "Andaman & Nicobar Islands":"Andaman and Nicobar Islands",
+      "Arunanchal Pradesh":"Arunachal Pradesh"
+    };
+    features.forEach(f => {
+      const p = f.properties || {};
+      const raw = p.st_nm || p.name || p.NAME_1 || p.NAME || p.ST_NM ||
+                  p.STATE || p.state || f.id || "Unknown";
+      f.properties.name = NAME_ALIASES[raw] || raw;
+    });
+
+    const projection = d3.geoMercator().fitSize([width, height], {type:"FeatureCollection", features});
+    const path = d3.geoPath(projection);
+
+    const tooltip = document.getElementById('tooltip');
+
+    UI.paths = svg.selectAll(".state-path")
+      .data(features)
+      .join("path")
+      .attr("class","state-path")
+      .attr("d", path)
+      .on("mousemove", (event, d) => {
+        const name = d.properties.name;
+        const m = STATE_META[name];
+        if(!m) return;
+        const sc = riskScore(m.baseline, UI.horizon);
+        const lbl = riskLabel(sc);
+        tooltip.innerHTML = `<strong>${name}</strong><br>Risk <span class="risk-pill" style="background:${lbl.color};color:#fff">${sc} · ${lbl.ramp}</span>`;
+        tooltip.style.opacity = 1;
+        // position relative to panel
+        const panel = wrap.getBoundingClientRect();
+        tooltip.style.left = (event.clientX - panel.left + 14) + "px";
+        tooltip.style.top = (event.clientY - panel.top + 14) + "px";
+      })
+      .on("mouseleave", () => { tooltip.style.opacity = 0; })
+      .on("click", (event, d) => {
+        const name = d.properties.name;
+        if(STATE_META[name]){
+          UI.selectedState = name;
+          repaintMap();
+          renderDetail();
+          renderBottom();
+        }
+      });
+
+    repaintMap();
+  } catch(e){
+    console.error(e);
+    wrap.innerHTML = `<div class="map-loading" style="color:var(--risk-4)">Could not load topology. Using fallback tile map.</div>` + tileMapFallback();
+    bindFallbackTiles();
+  }
+}
+
+// Fallback tile map if D3/topo unavailable.
+// Draws a subtle schematic India silhouette (including PoK, Aksai Chin,
+// and Arunachal Pradesh as integral Indian territory, per Government of
+// India political boundaries) with clickable state risk tiles overlaid.
+function tileMapFallback(){
+  let html = `<div style="position:relative;width:100%;aspect-ratio:1/1;max-height:460px;margin:0 auto">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"
+         style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+      <!-- Schematic national outline including PoK (NW), Aksai Chin (N),
+           Arunachal Pradesh (NE), Andaman (SE offset). Approximate. -->
+      <path d="M 28,10 L 33,6 L 42,5 L 48,8 L 52,10 L 58,12 L 64,14 L 70,16
+               L 78,18 L 84,22 L 90,28 L 92,34 L 88,38 L 80,40 L 74,44
+               L 70,50 L 66,56 L 60,62 L 54,70 L 48,78 L 42,86 L 36,92
+               L 32,88 L 28,80 L 26,72 L 24,64 L 22,56 L 20,48 L 22,40
+               L 24,34 L 26,28 L 26,22 L 24,16 L 28,10 Z"
+            fill="rgba(108, 42, 55, 0.05)"
+            stroke="rgba(108, 42, 55, 0.35)"
+            stroke-width="0.4"
+            stroke-linejoin="round"/>
+      <!-- Andaman & Nicobar marker -->
+      <circle cx="93" cy="84" r="1.5" fill="rgba(108,42,55,0.15)" stroke="rgba(108,42,55,0.35)" stroke-width="0.3"/>
+      <!-- Lakshadweep marker -->
+      <circle cx="18" cy="82" r="1" fill="rgba(108,42,55,0.15)" stroke="rgba(108,42,55,0.35)" stroke-width="0.3"/>
+    </svg>`;
+  for(const name in STATE_META){
+    const m = STATE_META[name];
+    const sc = riskScore(m.baseline, UI.horizon);
+    const col = colorFor(sc);
+    const x = m.pos[0] * 95;
+    const y = m.pos[1] * 95;
+    html += `<button class="tile" data-state="${name}"
+      style="position:absolute;left:${x}%;top:${y}%;width:34px;height:34px;
+      background:${col};color:#fff;border:1px solid rgba(0,0,0,.2);font-family:var(--mono);font-size:9px;font-weight:600;
+      transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2"
+      title="${name} · risk ${sc}">${m.code}</button>`;
+  }
+  html += `<div style="position:absolute;bottom:4px;right:8px;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;z-index:3">Schematic · political boundaries as per Govt of India</div>`;
+  html += '</div>';
+  return html;
+}
+function bindFallbackTiles(){
+  document.querySelectorAll('.tile').forEach(t => {
+    t.addEventListener('click', e => {
+      UI.selectedState = e.target.dataset.state;
+      renderDetail();
+      renderBottom();
+      document.getElementById('mapWrap').innerHTML = tileMapFallback();
+      bindFallbackTiles();
+    });
+  });
+}
+
+/* ============================================================
+ *  CONSUMER — pincode lookup (dummy)
+ * ============================================================ */
+function lookupPincode(){
+  const inp = document.getElementById('pincodeInp');
+  const res = document.getElementById('pincodeResult');
+  if(!inp || !res) return;
+  const val = (inp.value || "").trim();
+  if(val.length !== 6 || !/^\d{6}$/.test(val)){
+    res.classList.add('show');
+    res.innerHTML = `<div style="color:#a8372b;font-size:13px">Enter a valid 6-digit pincode.</div>`;
+    return;
+  }
+  // Derive risk from pincode digits + selected state
+  const m = STATE_META[UI.selectedState];
+  const seed = parseInt(val[2]+val[4]) / 100;
+  const sc = Math.round(riskScore(m.baseline, 8) * (0.75 + seed*0.5));
+  const lbl = riskLabel(sc);
+  res.classList.add('show');
+  res.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase">Pincode ${val} · 8-week outlook</div>
+        <div class="big">${lbl.label} <span class="chip" style="background:${lbl.color};color:#fff">${sc}/100</span></div>
+        <div style="font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.5">Model projects a <strong>${lbl.label.toLowerCase()}</strong> dengue window by mid-June. Book Dose 1 at a partner clinic now to complete the 2-dose course before peak season.</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+ *  EVENT BINDING
+ * ============================================================ */
+
+document.getElementById('horizon').addEventListener('click', e => {
+  if(e.target.tagName !== 'BUTTON') return;
+  const h = parseInt(e.target.dataset.h);
+  document.querySelectorAll('#horizon button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  UI.horizon = h;
+  updateKPIs();
+  repaintMap();
+  renderDetail();
+  renderBottom();
+});
+
+document.getElementById('roleToggle').addEventListener('click', e => {
+  if(e.target.tagName !== 'BUTTON') return;
+  const role = e.target.dataset.role;
+  document.querySelectorAll('#roleToggle button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  UI.role = role;
+  renderDetail();
+  renderBottom();
+});
+
+/* ============================================================
+ *  BOOTSTRAP
+ * ============================================================ */
+
+updateKPIs();
+renderDetail();
+renderBottom();
+drawMap();
+
+window.addEventListener('resize', () => {
+  // redraw the map on significant resize
+  clearTimeout(window.__rt);
+  window.__rt = setTimeout(drawMap, 180);
+});
+
+</script>
+
+</body>
+</html>
